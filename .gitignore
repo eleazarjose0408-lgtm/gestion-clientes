@@ -1,0 +1,5 @@
+__pycache__/
+*.pyc
+clientes_data.json
+*.exe
+.env

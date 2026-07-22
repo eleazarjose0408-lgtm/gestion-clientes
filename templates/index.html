@@ -1,0 +1,630 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Gestion de Clientes</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+:root{
+  --bg:#f8f9fc;--card:#fff;--border:#e5e7eb;--text:#1f2937;
+  --sub:#6b7280;--muted:#9ca3af;--accent:#3b82f6;--accent-h:#2563eb;
+  --green:#10b981;--red:#ef4444;--yellow:#f59e0b;--purple:#8b5cf6;
+  --radius:12px;--shadow:0 1px 3px rgba(0,0,0,.08),0 1px 2px rgba(0,0,0,.04);
+  --shadow-lg:0 10px 25px rgba(0,0,0,.08);
+}
+html{font-size:14px}
+body{font-family:'Inter',system-ui,sans-serif;background:var(--bg);color:var(--text);min-height:100vh}
+
+/* LANDING */
+.landing{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:20px}
+.landing-card{background:var(--card);border-radius:20px;box-shadow:var(--shadow-lg);padding:40px;width:680px;max-width:100%}
+.landing-card h1{font-size:1.6rem;font-weight:700;text-align:center;margin-bottom:4px}
+.landing-card .sub{text-align:center;color:var(--sub);font-size:.9rem;margin-bottom:28px}
+.vendedor-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:12px;margin-bottom:24px}
+.vendedor-card{border:2px solid var(--border);border-radius:14px;padding:20px 14px;text-align:center;cursor:pointer;transition:all .2s;position:relative}
+.vendedor-card:hover{border-color:var(--accent);box-shadow:0 4px 12px rgba(59,130,246,.15);transform:translateY(-2px)}
+.vendedor-avatar{width:52px;height:52px;border-radius:50%;margin:0 auto 10px;display:flex;align-items:center;justify-content:center;font-size:1.5rem;font-weight:700;color:#fff}
+.vendedor-card .name{font-weight:600;font-size:.95rem;margin-bottom:2px}
+.vendedor-card .count{font-size:.78rem;color:var(--muted)}
+.vendedor-card .delete-vc{position:absolute;top:8px;right:8px;width:24px;height:24px;border:none;border-radius:6px;background:transparent;color:var(--muted);cursor:pointer;font-size:.75rem;display:none;align-items:center;justify-content:center}
+.vendedor-card:hover .delete-vc{display:flex}
+.vendedor-card .delete-vc:hover{background:var(--red);color:#fff}
+
+.add-vendedor{border:2px dashed var(--border);border-radius:14px;padding:20px 14px;text-align:center;cursor:pointer;transition:all .2s;display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:120px}
+.add-vendedor:hover{border-color:var(--accent);color:var(--accent)}
+.add-vendedor .plus{font-size:2rem;line-height:1;margin-bottom:4px}
+.add-vendedor .lbl{font-size:.85rem;font-weight:500}
+
+/* APP LAYOUT */
+.app{display:flex;min-height:100vh}
+.sidebar{width:340px;background:var(--card);border-right:1px solid var(--border);padding:28px 24px;display:flex;flex-direction:column;gap:18px;overflow-y:auto;position:sticky;top:0;height:100vh}
+.main{flex:1;padding:28px 32px;overflow-y:auto}
+
+/* TOPBAR dentro del sidebar */
+.vendedor-bar{display:flex;align-items:center;gap:10px;padding:12px 14px;background:var(--bg);border-radius:10px;cursor:pointer;transition:background .15s}
+.vendedor-bar:hover{background:#eef1f6}
+.vendedor-bar .avatar{width:34px;height:34px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:.85rem;font-weight:700;color:#fff;flex-shrink:0}
+.vendedor-bar .info{flex:1;min-width:0}
+.vendedor-bar .info .name{font-weight:600;font-size:.9rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.vendedor-bar .info .hint{font-size:.72rem;color:var(--muted)}
+.vendedor-bar .switch{font-size:.75rem;color:var(--accent);font-weight:500}
+
+/* STATS */
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-bottom:24px}
+.stat{background:var(--card);border:1px solid var(--border);border-radius:var(--radius);padding:16px 18px;box-shadow:var(--shadow)}
+.stat .num{font-size:1.6rem;font-weight:700;line-height:1}
+.stat .lbl{font-size:.75rem;color:var(--sub);margin-top:4px;text-transform:uppercase;letter-spacing:.5px}
+.stat.accent .num{color:var(--accent)}
+.stat.green .num{color:var(--green)}
+.stat.yellow .num{color:var(--yellow)}
+.stat.purple .num{color:var(--purple)}
+
+/* FORM */
+.form-title{font-size:1rem;font-weight:600;display:flex;align-items:center;gap:8px}
+.form-title span{font-size:1.2rem}
+.form-group{display:flex;flex-direction:column;gap:4px}
+.form-group label{font-size:.78rem;font-weight:500;color:var(--sub);text-transform:uppercase;letter-spacing:.4px}
+.form-group input,.form-group select,.form-group textarea{padding:10px 12px;border:1px solid var(--border);border-radius:8px;font-size:.92rem;font-family:inherit;transition:border .2s,box-shadow .2s;background:var(--card);color:var(--text)}
+.form-group input:focus,.form-group select:focus,.form-group textarea:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 3px rgba(59,130,246,.12)}
+.form-group textarea{resize:vertical;min-height:50px}
+.form-group select{cursor:pointer}
+.svc-select-row{display:flex;gap:8px;align-items:center}
+.svc-select-row select{flex:1}
+.svc-color-dot{width:28px;height:28px;border-radius:50%;border:2px solid var(--border);cursor:pointer;flex-shrink:0;transition:transform .15s}
+.svc-color-dot:hover{transform:scale(1.15)}
+
+.btn{padding:10px 18px;border:none;border-radius:8px;font-size:.88rem;font-weight:600;font-family:inherit;cursor:pointer;transition:all .15s;display:inline-flex;align-items:center;gap:6px}
+.btn:active{transform:scale(.97)}
+.btn-primary{background:var(--accent);color:#fff}
+.btn-primary:hover{background:var(--accent-h)}
+.btn-danger{background:var(--red);color:#fff}
+.btn-danger:hover{background:#dc2626}
+.btn-ghost{background:transparent;color:var(--sub);border:1px solid var(--border)}
+.btn-ghost:hover{background:#f3f4f6}
+.btn-success{background:var(--green);color:#fff}
+.btn-success:hover{background:#059669}
+.btn-sm{padding:6px 12px;font-size:.8rem}
+.btn-block{width:100%;justify-content:center}
+
+/* SEARCH */
+.search-bar{display:flex;gap:10px;align-items:center;margin-bottom:20px}
+.search-bar input{flex:1;padding:10px 14px 10px 38px;border:1px solid var(--border);border-radius:8px;font-size:.92rem;font-family:inherit;background:var(--card) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' fill='%239ca3af' viewBox='0 0 16 16'%3E%3Cpath d='M11.742 10.344a6.5 6.5 0 1 0-1.397 1.398h-.001l3.85 3.85a1 1 0 0 0 1.415-1.414l-3.85-3.85zm-5.242.156a5 5 0 1 1 0-10 5 5 0 0 1 0 10z'/%3E%3C/svg%3E") no-repeat 12px center;color:var(--text)}
+.search-bar input:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 3px rgba(59,130,246,.12)}
+.filter-btns{display:flex;gap:6px}
+.filter-btn{padding:6px 14px;border-radius:20px;border:1px solid var(--border);background:var(--card);font-size:.8rem;font-weight:500;cursor:pointer;transition:all .15s;font-family:inherit;color:var(--sub)}
+.filter-btn:hover{border-color:var(--accent);color:var(--accent)}
+.filter-btn.active{background:var(--accent);color:#fff;border-color:var(--accent)}
+
+/* TABLE */
+.table-wrap{background:var(--card);border:1px solid var(--border);border-radius:var(--radius);box-shadow:var(--shadow);overflow:hidden}
+table{width:100%;border-collapse:collapse}
+thead{background:#f9fafb}
+th{padding:12px 16px;text-align:left;font-size:.75rem;font-weight:600;color:var(--sub);text-transform:uppercase;letter-spacing:.5px;border-bottom:1px solid var(--border)}
+td{padding:14px 16px;border-bottom:1px solid #f3f4f6;font-size:.9rem;vertical-align:middle}
+tr:last-child td{border-bottom:none}
+tr:hover td{background:#f9fafb}
+.svc-badge{display:inline-flex;align-items:center;gap:5px;padding:4px 10px;border-radius:20px;font-size:.8rem;font-weight:500;color:#fff;white-space:nowrap}
+.attendance-toggle{width:42px;height:24px;border-radius:12px;border:none;cursor:pointer;position:relative;transition:background .25s;outline:none}
+.attendance-toggle.on{background:var(--green)}
+.attendance-toggle.off{background:#d1d5db}
+.attendance-toggle::after{content:'';position:absolute;top:3px;width:18px;height:18px;border-radius:50%;background:#fff;transition:left .25s;box-shadow:0 1px 3px rgba(0,0,0,.15)}
+.attendance-toggle.on::after{left:21px}
+.attendance-toggle.off::after{left:3px}
+.row-actions{display:flex;gap:4px}
+.row-actions button{width:30px;height:30px;border:none;border-radius:6px;cursor:pointer;font-size:.85rem;transition:all .15s;display:flex;align-items:center;justify-content:center}
+.row-edit{background:#eff6ff;color:var(--accent)}
+.row-edit:hover{background:#dbeafe}
+.row-del{background:#fef2f2;color:var(--red)}
+.row-del:hover{background:#fee2e2}
+.empty{text-align:center;padding:60px 20px;color:var(--muted)}
+.empty .icon{font-size:3rem;margin-bottom:12px}
+.empty p{font-size:.95rem}
+
+/* MODAL */
+.modal-bg{position:fixed;inset:0;background:rgba(0,0,0,.4);backdrop-filter:blur(4px);display:flex;align-items:center;justify-content:center;z-index:1000;opacity:0;pointer-events:none;transition:opacity .2s}
+.modal-bg.show{opacity:1;pointer-events:auto}
+.modal{background:var(--card);border-radius:16px;box-shadow:var(--shadow-lg);width:440px;max-width:92vw;max-height:90vh;overflow-y:auto;transform:translateY(20px);transition:transform .25s}
+.modal-bg.show .modal{transform:translateY(0)}
+.modal-head{padding:20px 24px 0;display:flex;justify-content:space-between;align-items:center}
+.modal-head h2{font-size:1.15rem;font-weight:600}
+.modal-close{width:32px;height:32px;border:none;border-radius:8px;background:#f3f4f6;cursor:pointer;font-size:1.1rem;display:flex;align-items:center;justify-content:center;transition:background .15s;color:var(--sub)}
+.modal-close:hover{background:#e5e7eb}
+.modal-body{padding:20px 24px 24px}
+.modal-body .form-group{margin-bottom:14px}
+
+/* SVC GRID */
+.svc-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:20px}
+.svc-item{display:flex;align-items:center;gap:10px;padding:12px 14px;border:1px solid var(--border);border-radius:10px;transition:box-shadow .15s}
+.svc-item:hover{box-shadow:var(--shadow)}
+.svc-dot{width:14px;height:14px;border-radius:50%;flex-shrink:0}
+.svc-info{flex:1;min-width:0}
+.svc-info .name{font-size:.88rem;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.svc-info .count{font-size:.75rem;color:var(--muted)}
+.svc-item-actions{display:flex;gap:4px}
+.svc-item-actions button{width:26px;height:26px;border:none;border-radius:6px;cursor:pointer;font-size:.75rem;display:flex;align-items:center;justify-content:center}
+.add-svc-row{display:flex;gap:8px;align-items:end}
+.add-svc-row .form-group{flex:1;margin-bottom:0}
+.color-input{width:42px;height:40px;border:2px solid var(--border);border-radius:8px;cursor:pointer;padding:2px}
+.color-input::-webkit-color-swatch-wrapper{padding:2px}
+.color-input::-webkit-color-swatch{border:none;border-radius:4px}
+
+/* ADD VENDEDOR MODAL */
+.avatar-options{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}
+.avatar-opt{width:42px;height:42px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:1.2rem;font-weight:700;color:#fff;cursor:pointer;border:3px solid transparent;transition:all .15s}
+.avatar-opt:hover,.avatar-opt.selected{border-color:var(--text);transform:scale(1.1)}
+
+@keyframes fadeIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+.fade-in{animation:fadeIn .3s ease}
+.hidden{display:none!important}
+</style>
+</head>
+<body>
+
+<!-- ═══════════════════════ LANDING: ELEGIR VENDEDOR ═══════════════════════ -->
+<div id="landingScreen" class="landing">
+  <div class="landing-card">
+    <h1>Gestion de Clientes</h1>
+    <p class="sub">Selecciona tu perfil o crea uno nuevo para comenzar</p>
+    <div class="vendedor-grid" id="vendedorGrid"></div>
+    <div style="text-align:center;color:var(--muted);font-size:.82rem">
+      Cada vendedor tiene su propia lista de clientes
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════════ APP PRINCIPAL ═══════════════════════ -->
+<div id="appScreen" class="app hidden">
+  <aside class="sidebar">
+    <div class="vendedor-bar" onclick="volverLanding()" title="Cambiar vendedor">
+      <div class="avatar" id="sidebarAvatar"></div>
+      <div class="info">
+        <div class="name" id="sidebarName"></div>
+        <div class="hint">Mi lista de clientes</div>
+      </div>
+      <div class="switch">Cambiar</div>
+    </div>
+
+    <div class="form-title"><span>+</span> Nuevo Cliente</div>
+    <form id="clientForm" autocomplete="off">
+      <div style="display:flex;flex-direction:column;gap:12px">
+        <div class="form-group">
+          <label>Nombre</label>
+          <input type="text" id="f_nombre" placeholder="Ej: Juan Perez" required>
+        </div>
+        <div class="form-group">
+          <label>Telefono</label>
+          <input type="text" id="f_tel" placeholder="Ej: 55 1234 5678" required>
+        </div>
+        <div class="form-group">
+          <label>Tipo de servicio</label>
+          <div class="svc-select-row">
+            <select id="f_svc"></select>
+            <div class="svc-color-dot" id="f_svc_dot"></div>
+          </div>
+        </div>
+        <div class="form-group">
+          <label>Fecha agendada</label>
+          <input type="date" id="f_fagenda" required>
+        </div>
+        <div class="form-group">
+          <label>Fecha del servicio</label>
+          <input type="date" id="f_fsvc">
+        </div>
+        <div class="form-group">
+          <label>Notas (opcional)</label>
+          <textarea id="f_notas" placeholder="Detalles..." rows="2"></textarea>
+        </div>
+        <button type="submit" class="btn btn-primary btn-block" style="padding:12px;margin-top:4px">
+          Agregar Cliente
+        </button>
+      </div>
+    </form>
+
+    <div style="margin-top:auto;padding-top:14px;border-top:1px solid var(--border)">
+      <button class="btn btn-ghost btn-block" onclick="openServicios()">Servicios</button>
+    </div>
+  </aside>
+
+  <main class="main">
+    <div class="stats" id="stats"></div>
+    <div class="search-bar">
+      <input type="text" id="searchInput" placeholder="Buscar por nombre, telefono o servicio...">
+      <div class="filter-btns">
+        <button class="filter-btn active" data-filter="all">Todos</button>
+        <button class="filter-btn" data-filter="yes">Asistieron</button>
+        <button class="filter-btn" data-filter="no">Pendientes</button>
+      </div>
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th style="width:60px">Estado</th>
+            <th>Nombre</th>
+            <th>Telefono</th>
+            <th>Servicio</th>
+            <th>Agendado</th>
+            <th>Fecha Servicio</th>
+            <th>Notas</th>
+            <th style="width:76px"></th>
+          </tr>
+        </thead>
+        <tbody id="tableBody"></tbody>
+      </table>
+      <div class="empty" id="emptyState" style="display:none">
+        <div class="icon">&#128203;</div>
+        <p>No hay clientes en tu lista</p>
+      </div>
+    </div>
+  </main>
+</div>
+
+<!-- MODAL: ADD VENDEDOR -->
+<div class="modal-bg" id="addVendModal">
+  <div class="modal">
+    <div class="modal-head">
+      <h2>Nuevo Vendedor</h2>
+      <button class="modal-close" onclick="closeModal('addVendModal')">&#10005;</button>
+    </div>
+    <div class="modal-body">
+      <div class="form-group">
+        <label>Nombre</label>
+        <input type="text" id="nv_nombre" placeholder="Ej: Carlos">
+      </div>
+      <div class="form-group">
+        <label>Color</label>
+        <input type="color" class="color-input" id="nv_color" value="#3b82f6" style="width:100%;height:40px">
+      </div>
+      <button class="btn btn-primary btn-block" onclick="addVendedor()" style="margin-top:8px">Crear Vendedor</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL: EDITAR CLIENTE -->
+<div class="modal-bg" id="editModal">
+  <div class="modal">
+    <div class="modal-head">
+      <h2>Editar Cliente</h2>
+      <button class="modal-close" onclick="closeModal('editModal')">&#10005;</button>
+    </div>
+    <div class="modal-body">
+      <input type="hidden" id="e_id">
+      <div class="form-group"><label>Nombre</label><input type="text" id="e_nombre"></div>
+      <div class="form-group"><label>Telefono</label><input type="text" id="e_tel"></div>
+      <div class="form-group"><label>Servicio</label><select id="e_svc"></select></div>
+      <div class="form-group"><label>Fecha agendada</label><input type="date" id="e_fagenda"></div>
+      <div class="form-group"><label>Fecha servicio</label><input type="date" id="e_fsvc"></div>
+      <div class="form-group"><label>Notas</label><textarea id="e_notas" rows="2"></textarea></div>
+      <div style="display:flex;gap:10px;margin-top:16px">
+        <button class="btn btn-ghost" onclick="closeModal('editModal')" style="flex:1">Cancelar</button>
+        <button class="btn btn-primary" onclick="guardarEdicion()" style="flex:1">Guardar</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL: SERVICIOS -->
+<div class="modal-bg" id="svcModal">
+  <div class="modal" style="width:520px">
+    <div class="modal-head">
+      <h2>Gestionar Servicios</h2>
+      <button class="modal-close" onclick="closeModal('svcModal')">&#10005;</button>
+    </div>
+    <div class="modal-body">
+      <div class="svc-grid" id="svcGrid"></div>
+      <div style="border-top:1px solid var(--border);padding-top:16px">
+        <div style="font-size:.85rem;font-weight:600;color:var(--sub);margin-bottom:10px">Nuevo servicio</div>
+        <div class="add-svc-row">
+          <div class="form-group"><input type="text" id="newSvcName" placeholder="Nombre"></div>
+          <input type="color" class="color-input" id="newSvcColor" value="#3b82f6">
+          <input type="text" id="newSvcEmoji" placeholder="&#9986;&#65039;" style="width:50px;text-align:center;padding:10px;border:1px solid var(--border);border-radius:8px;font-size:1.1rem">
+          <button class="btn btn-primary btn-sm" onclick="addServicio()">+</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+let vendedores=[], clientes=[], servicios={};
+let currentVendedor=null, currentFilter='all';
+
+// ─── INIT ────────────────────────────────────────────────
+async function init(){
+  await loadVendedores();
+  await loadServicios();
+  if(vendedores.length===0){
+    showLanding();
+  } else {
+    showLanding();
+  }
+  document.getElementById('clientForm').addEventListener('submit',addCliente);
+  document.getElementById('searchInput').addEventListener('input',renderTable);
+  document.querySelectorAll('.filter-btn').forEach(b=>{
+    b.addEventListener('click',()=>{
+      document.querySelectorAll('.filter-btn').forEach(x=>x.classList.remove('active'));
+      b.classList.add('active');
+      currentFilter=b.dataset.filter;
+      renderTable();
+    });
+  });
+  document.getElementById('f_svc').addEventListener('change',updateFormColor);
+  document.addEventListener('keydown',e=>{if(e.key==='Escape'){closeModal('editModal');closeModal('svcModal');closeModal('addVendModal')}});
+  document.querySelectorAll('.modal-bg').forEach(bg=>{
+    bg.addEventListener('click',e=>{if(e.target===bg)bg.classList.remove('show')});
+  });
+}
+
+// ─── API ─────────────────────────────────────────────────
+async function api(url,opts={}){
+  const r=await fetch(url,{headers:{'Content-Type':'application/json'},...opts});
+  return r.json();
+}
+async function loadVendedores(){vendedores=await api('/api/vendedores')}
+async function loadServicios(){servicios=await api('/api/servicios')}
+async function loadClientes(){
+  if(!currentVendedor)return;
+  clientes=await api(`/api/clientes?vendedor_id=${currentVendedor._id}`);
+}
+
+// ─── LANDING ─────────────────────────────────────────────
+function showLanding(){
+  document.getElementById('landingScreen').classList.remove('hidden');
+  document.getElementById('appScreen').classList.add('hidden');
+  renderVendedorGrid();
+}
+
+async function renderVendedorGrid(){
+  await loadVendedores();
+  const grid=document.getElementById('vendedorGrid');
+  // contar clientes por vendedor
+  const allClients=await api('/api/clientes');
+  const counts={};
+  allClients.forEach(c=>{counts[c.vendedor_id]=(counts[c.vendedor_id]||0)+1});
+
+  let html=vendedores.map(v=>`
+    <div class="vendedor-card fade-in" onclick="selectVendedor(${v._id})">
+      <button class="delete-vc" onclick="event.stopPropagation();deleteVendedor(${v._id},'${esc(v.nombre)}')" title="Eliminar vendedor">&#10005;</button>
+      <div class="vendedor-avatar" style="background:${v.color}">${v.nombre.charAt(0).toUpperCase()}</div>
+      <div class="name">${esc(v.nombre)}</div>
+      <div class="count">${counts[v._id]||0} clientes</div>
+    </div>
+  `).join('');
+
+  html+=`
+    <div class="add-vendedor" onclick="openModal('addVendModal');document.getElementById('nv_nombre').focus()">
+      <div class="plus">+</div>
+      <div class="lbl">Nuevo vendedor</div>
+    </div>
+  `;
+  grid.innerHTML=html;
+}
+
+async function selectVendedor(id){
+  currentVendedor=vendedores.find(v=>v._id===id);
+  if(!currentVendedor)return;
+  document.getElementById('landingScreen').classList.add('hidden');
+  document.getElementById('appScreen').classList.remove('hidden');
+  document.getElementById('sidebarAvatar').style.background=currentVendedor.color;
+  document.getElementById('sidebarAvatar').textContent=currentVendedor.nombre.charAt(0).toUpperCase();
+  document.getElementById('sidebarName').textContent=currentVendedor.nombre;
+  setDefaultDate();
+  renderSvcSelect();
+  await loadClientes();
+  renderAll();
+}
+
+function volverLanding(){
+  currentVendedor=null;
+  showLanding();
+}
+
+// ─── VENDEDORES CRUD ─────────────────────────────────────
+async function addVendedor(){
+  const nombre=document.getElementById('nv_nombre').value.trim();
+  const color=document.getElementById('nv_color').value;
+  if(!nombre)return;
+  const r=await api('/api/vendedores',{method:'POST',body:JSON.stringify({nombre,color})});
+  if(r.error){alert(r.error);return}
+  document.getElementById('nv_nombre').value='';
+  closeModal('addVendModal');
+  renderVendedorGrid();
+}
+
+async function deleteVendedor(id,nombre){
+  const count=(await api('/api/clientes')).filter(c=>c.vendedor_id===id).length;
+  let msg=`Eliminar vendedor '${nombre}'?`;
+  if(count>0)msg+=`\n\nSe eliminaran ${count} cliente(s) asociados.`;
+  if(!confirm(msg))return;
+  await api(`/api/vendedores/${id}`,{method:'DELETE'});
+  renderVendedorGrid();
+}
+
+// ─── RENDER ──────────────────────────────────────────────
+function setDefaultDate(){
+  document.getElementById('f_fagenda').value=new Date().toISOString().split('T')[0];
+}
+
+function renderAll(){renderStats();renderTable()}
+
+function renderStats(){
+  const t=clientes.length;
+  const y=clientes.filter(c=>c.asistencia).length;
+  document.getElementById('stats').innerHTML=`
+    <div class="stat accent"><div class="num">${t}</div><div class="lbl">Total</div></div>
+    <div class="stat green"><div class="num">${y}</div><div class="lbl">Asistieron</div></div>
+    <div class="stat yellow"><div class="num">${t-y}</div><div class="lbl">Pendientes</div></div>
+    <div class="stat purple"><div class="num">${Object.keys(servicios).length}</div><div class="lbl">Servicios</div></div>
+  `;
+}
+
+function renderSvcSelect(){
+  const sel=document.getElementById('f_svc');
+  sel.innerHTML=Object.keys(servicios).map(k=>`<option value="${k}">${servicios[k].emoji||''} ${k}</option>`).join('');
+  updateFormColor();
+}
+
+function updateFormColor(){
+  const s=servicios[document.getElementById('f_svc').value];
+  if(s)document.getElementById('f_svc_dot').style.background=s.color;
+}
+
+function renderTable(){
+  const q=document.getElementById('searchInput').value.toLowerCase();
+  const tbody=document.getElementById('tableBody');
+  const empty=document.getElementById('emptyState');
+
+  let filtered=clientes.filter(c=>{
+    if(q&&!c.nombre.toLowerCase().includes(q)&&!c.telefono.toLowerCase().includes(q)&&!c.servicio.toLowerCase().includes(q))return false;
+    if(currentFilter==='yes'&&!c.asistencia)return false;
+    if(currentFilter==='no'&&c.asistencia)return false;
+    return true;
+  });
+
+  if(!filtered.length){tbody.innerHTML='';empty.style.display='block';return}
+  empty.style.display='none';
+
+  tbody.innerHTML=filtered.map(c=>{
+    const s=servicios[c.servicio]||{color:'#6b7280',emoji:'&#128204;'};
+    return `<tr class="fade-in">
+      <td><button class="attendance-toggle ${c.asistencia?'on':'off'}" onclick="toggleAsistencia(${c._id})"></button></td>
+      <td style="font-weight:500">${esc(c.nombre)}</td>
+      <td style="color:var(--sub)">${esc(c.telefono)}</td>
+      <td><span class="svc-badge" style="background:${s.color}">${s.emoji||''} ${esc(c.servicio)}</span></td>
+      <td style="color:var(--sub)">${esc(c.fecha_agenda)}</td>
+      <td style="color:var(--sub)">${c.fecha_servicio?esc(c.fecha_servicio):'<span style="color:#d1d5db">-</span>'}</td>
+      <td style="color:var(--sub);font-size:.82rem;max-width:140px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="${esc(c.notas||'')}">${esc(c.notas||'-')}</td>
+      <td><div class="row-actions">
+        <button class="row-edit" onclick="openEdit(${c._id})" title="Editar">&#9998;</button>
+        <button class="row-del" onclick="deleteCliente(${c._id},'${esc(c.nombre)}')" title="Eliminar">&#10005;</button>
+      </div></td>
+    </tr>`;
+  }).join('');
+}
+
+function esc(s){const d=document.createElement('div');d.textContent=s;return d.innerHTML}
+
+// ─── CLIENTES CRUD ───────────────────────────────────────
+async function addCliente(e){
+  e.preventDefault();
+  const body={
+    vendedor_id:currentVendedor._id,
+    nombre:document.getElementById('f_nombre').value,
+    telefono:document.getElementById('f_tel').value,
+    servicio:document.getElementById('f_svc').value,
+    fecha_agenda:document.getElementById('f_fagenda').value,
+    fecha_servicio:document.getElementById('f_fsvc').value,
+    notas:document.getElementById('f_notas').value,
+  };
+  if(!body.nombre.trim()||!body.telefono.trim())return;
+  await api('/api/clientes',{method:'POST',body:JSON.stringify(body)});
+  document.getElementById('clientForm').reset();
+  setDefaultDate();
+  await loadClientes();
+  renderAll();
+}
+
+async function deleteCliente(id,nombre){
+  if(!confirm(`Eliminar a '${nombre}'?`))return;
+  await api(`/api/clientes/${id}`,{method:'DELETE'});
+  await loadClientes();
+  renderAll();
+}
+
+async function toggleAsistencia(id){
+  await api(`/api/clientes/${id}/asistencia`,{method:'PATCH'});
+  await loadClientes();
+  renderAll();
+}
+
+function openEdit(id){
+  const c=clientes.find(x=>x._id===id);
+  if(!c)return;
+  document.getElementById('e_id').value=c._id;
+  document.getElementById('e_nombre').value=c.nombre;
+  document.getElementById('e_tel').value=c.telefono;
+  document.getElementById('e_fagenda').value=c.fecha_agenda;
+  document.getElementById('e_fsvc').value=c.fecha_servicio||'';
+  document.getElementById('e_notas').value=c.notas||'';
+  const sel=document.getElementById('e_svc');
+  sel.innerHTML=Object.keys(servicios).map(k=>`<option value="${k}" ${k===c.servicio?'selected':''}>${servicios[k].emoji||''} ${k}</option>`).join('');
+  openModal('editModal');
+}
+
+async function guardarEdicion(){
+  const id=document.getElementById('e_id').value;
+  const body={
+    nombre:document.getElementById('e_nombre').value,
+    telefono:document.getElementById('e_tel').value,
+    servicio:document.getElementById('e_svc').value,
+    fecha_agenda:document.getElementById('e_fagenda').value,
+    fecha_servicio:document.getElementById('e_fsvc').value,
+    notas:document.getElementById('e_notas').value,
+  };
+  await api(`/api/clientes/${id}`,{method:'PUT',body:JSON.stringify(body)});
+  closeModal('editModal');
+  await loadClientes();
+  renderAll();
+}
+
+// ─── SERVICIOS ───────────────────────────────────────────
+function openServicios(){renderSvcGrid();openModal('svcModal')}
+
+function renderSvcGrid(){
+  const grid=document.getElementById('svcGrid');
+  const counts={};
+  clientes.forEach(c=>{counts[c.servicio]=(counts[c.servicio]||0)+1});
+  grid.innerHTML=Object.entries(servicios).map(([name,s])=>`
+    <div class="svc-item">
+      <div class="svc-dot" style="background:${s.color}"></div>
+      <div class="svc-info">
+        <div class="name">${s.emoji||''} ${esc(name)}</div>
+        <div class="count">${counts[name]||0} cliente(s)</div>
+      </div>
+      <div class="svc-item-actions">
+        <button class="row-edit" onclick="pickSvcColor('${esc(name)}')" title="Color">&#127912;</button>
+        <button class="row-del" onclick="deleteServicio('${esc(name)}')" title="Eliminar">&#10005;</button>
+      </div>
+    </div>
+  `).join('');
+}
+
+function pickSvcColor(name){
+  const input=document.createElement('input');
+  input.type='color';input.value=servicios[name]?.color||'#3b82f6';
+  input.addEventListener('input',async()=>{
+    await api(`/api/servicios/${encodeURIComponent(name)}`,{method:'PUT',body:JSON.stringify({color:input.value})});
+    await loadServicios();renderSvcGrid();renderSvcSelect();renderAll();
+  });
+  input.click();
+}
+
+async function deleteServicio(name){
+  const count=clientes.filter(c=>c.servicio===name).length;
+  let msg=`Eliminar '${name}'?`;
+  if(count>0)msg+=`\n\n${count} cliente(s) lo usan.`;
+  if(!confirm(msg))return;
+  await api(`/api/servicios/${encodeURIComponent(name)}`,{method:'DELETE'});
+  await loadServicios();renderSvcGrid();renderSvcSelect();renderAll();
+}
+
+async function addServicio(){
+  const name=document.getElementById('newSvcName').value.trim();
+  const color=document.getElementById('newSvcColor').value;
+  const emoji=document.getElementById('newSvcEmoji').value.trim()||'\u2728';
+  if(!name)return;
+  await api('/api/servicios',{method:'POST',body:JSON.stringify({nombre:name,color,emoji})});
+  document.getElementById('newSvcName').value='';
+  await loadServicios();renderSvcGrid();renderSvcSelect();renderAll();
+}
+
+// ─── MODALS ──────────────────────────────────────────────
+function openModal(id){document.getElementById(id).classList.add('show')}
+function closeModal(id){document.getElementById(id).classList.remove('show')}
+
+init();
+</script>
+</body>
+</html>
