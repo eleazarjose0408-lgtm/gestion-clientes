@@ -158,6 +158,34 @@ tr:hover td{background:#f9fafb}
 @keyframes fadeIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
 .fade-in{animation:fadeIn .3s ease}
 .hidden{display:none!important}
+
+/* CORTE DE PAGO */
+.separator-row td{padding:0!important;border-bottom:none!important}
+.separator{display:flex;align-items:center;gap:12px;margin:0;padding:8px 16px}
+.separator .line{flex:1;height:2px;border-radius:1px}
+.separator .label{font-size:.75rem;font-weight:600;white-space:nowrap;padding:4px 12px;border-radius:12px}
+.paid-row td{background:#f0fdf4!important}
+.paid-badge{display:inline-flex;align-items:center;gap:3px;font-size:.72rem;font-weight:600;color:var(--green);background:#ecfdf5;padding:2px 8px;border-radius:10px}
+.btn-corte{background:var(--green);color:#fff;border:none;border-radius:8px;padding:8px 16px;font-size:.82rem;font-weight:600;font-family:inherit;cursor:pointer;transition:all .15s;display:inline-flex;align-items:center;gap:5px}
+.btn-corte:hover{background:#059669}
+.btn-corte:active{transform:scale(.97)}
+.btn-corte:disabled{background:#d1d5db;cursor:not-allowed}
+.cortes-list{margin-top:12px}
+.corte-item{border:1px solid var(--border);border-radius:10px;margin-bottom:8px;overflow:hidden}
+.corte-header{display:flex;align-items:center;gap:10px;padding:12px 14px;cursor:pointer;transition:background .15s}
+.corte-header:hover{background:#f9fafb}
+.corte-num{font-weight:700;color:var(--accent);min-width:70px;font-size:.88rem}
+.corte-date{color:var(--sub);flex:1;font-size:.85rem}
+.corte-count{font-weight:600;color:var(--green);font-size:.85rem}
+.corte-toggle{color:var(--muted);font-size:.8rem;transition:transform .2s}
+.corte-toggle.open{transform:rotate(180deg)}
+.corte-clientes{border-top:1px solid var(--border);padding:0;max-height:0;overflow:hidden;transition:max-height .3s ease,padding .3s ease}
+.corte-clientes.open{max-height:500px;padding:10px 14px}
+.corte-cliente-row{display:flex;align-items:center;gap:8px;padding:6px 0;border-bottom:1px solid #f3f4f6;font-size:.85rem}
+.corte-cliente-row:last-child{border-bottom:none}
+.corte-cliente-row .cname{font-weight:500;min-width:140px}
+.corte-cliente-row .ctel{color:var(--sub);min-width:110px}
+.corte-cliente-row .csvc{flex:1}
 </style>
 </head>
 <body>
@@ -222,7 +250,8 @@ tr:hover td{background:#f9fafb}
       </div>
     </form>
 
-    <div style="margin-top:auto;padding-top:14px;border-top:1px solid var(--border)">
+    <div style="margin-top:auto;padding-top:14px;border-top:1px solid var(--border);display:flex;flex-direction:column;gap:8px">
+      <button class="btn btn-ghost btn-block" onclick="openCortesHistory()">&#128200; Historial de Cortes</button>
       <button class="btn btn-ghost btn-block" onclick="openServicios()">Servicios</button>
     </div>
   </aside>
@@ -235,7 +264,12 @@ tr:hover td{background:#f9fafb}
         <button class="filter-btn active" data-filter="all">Todos</button>
         <button class="filter-btn" data-filter="yes">Asistieron</button>
         <button class="filter-btn" data-filter="no">Pendientes</button>
+        <button class="filter-btn" data-filter="paid">Pagados</button>
+        <button class="filter-btn" data-filter="unpaid">Por pagar</button>
       </div>
+      <button class="btn-corte" id="btnCorte" onclick="hacerCorte()" title="Marcar todos los asistidos como pagados">
+        &#10003; Hacer corte
+      </button>
     </div>
     <div class="table-wrap">
       <table>
@@ -327,6 +361,19 @@ tr:hover td{background:#f9fafb}
   </div>
 </div>
 
+<!-- MODAL: HISTORIAL DE CORTES -->
+<div class="modal-bg" id="cortesModal">
+  <div class="modal" style="width:420px">
+    <div class="modal-head">
+      <h2>Historial de Cortes</h2>
+      <button class="modal-close" onclick="closeModal('cortesModal')">&#10005;</button>
+    </div>
+    <div class="modal-body">
+      <div id="cortesList" class="cortes-list"></div>
+    </div>
+  </div>
+</div>
+
 <script>
 let vendedores=[], clientes=[], servicios={};
 let currentVendedor=null, currentFilter='all';
@@ -351,7 +398,7 @@ async function init(){
     });
   });
   document.getElementById('f_svc').addEventListener('change',updateFormColor);
-  document.addEventListener('keydown',e=>{if(e.key==='Escape'){closeModal('editModal');closeModal('svcModal');closeModal('addVendModal')}});
+  document.addEventListener('keydown',e=>{if(e.key==='Escape'){closeModal('editModal');closeModal('svcModal');closeModal('addVendModal');closeModal('cortesModal')}});
   document.querySelectorAll('.modal-bg').forEach(bg=>{
     bg.addEventListener('click',e=>{if(e.target===bg)bg.classList.remove('show')});
   });
@@ -451,12 +498,14 @@ function renderAll(){renderStats();renderTable()}
 
 function renderStats(){
   const t=clientes.length;
-  const y=clientes.filter(c=>c.asistencia).length;
+  const asist=clientes.filter(c=>c.asistencia).length;
+  const pagados=clientes.filter(c=>c.pagado).length;
+  const porPagar=asist-pagados;
   document.getElementById('stats').innerHTML=`
     <div class="stat accent"><div class="num">${t}</div><div class="lbl">Total</div></div>
-    <div class="stat green"><div class="num">${y}</div><div class="lbl">Asistieron</div></div>
-    <div class="stat yellow"><div class="num">${t-y}</div><div class="lbl">Pendientes</div></div>
-    <div class="stat purple"><div class="num">${Object.keys(servicios).length}</div><div class="lbl">Servicios</div></div>
+    <div class="stat green"><div class="num">${asist}</div><div class="lbl">Asistieron</div></div>
+    <div class="stat yellow"><div class="num">${porPagar}</div><div class="lbl">Por pagar</div></div>
+    <div class="stat purple"><div class="num">${pagados}</div><div class="lbl">Pagados</div></div>
   `;
 }
 
@@ -480,28 +529,67 @@ function renderTable(){
     if(q&&!c.nombre.toLowerCase().includes(q)&&!c.telefono.toLowerCase().includes(q)&&!c.servicio.toLowerCase().includes(q))return false;
     if(currentFilter==='yes'&&!c.asistencia)return false;
     if(currentFilter==='no'&&c.asistencia)return false;
+    if(currentFilter==='paid'&&!c.pagado)return false;
+    if(currentFilter==='unpaid'&&(c.pagado||!c.asistencia))return false;
     return true;
   });
 
   if(!filtered.length){tbody.innerHTML='';empty.style.display='block';return}
   empty.style.display='none';
 
-  tbody.innerHTML=filtered.map(c=>{
-    const s=servicios[c.servicio]||{color:'#6b7280',emoji:'&#128204;'};
-    return `<tr class="fade-in">
-      <td><button class="attendance-toggle ${c.asistencia?'on':'off'}" onclick="toggleAsistencia(${c._id})"></button></td>
-      <td style="font-weight:500">${esc(c.nombre)}</td>
-      <td style="color:var(--sub)">${esc(c.telefono)}</td>
-      <td><span class="svc-badge" style="background:${s.color}">${s.emoji||''} ${esc(c.servicio)}</span></td>
-      <td style="color:var(--sub)">${esc(c.fecha_agenda)}</td>
-      <td style="color:var(--sub)">${c.fecha_servicio?esc(c.fecha_servicio):'<span style="color:#d1d5db">-</span>'}</td>
-      <td style="color:var(--sub);font-size:.82rem;max-width:140px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="${esc(c.notas||'')}">${esc(c.notas||'-')}</td>
-      <td><div class="row-actions">
-        <button class="row-edit" onclick="openEdit(${c._id})" title="Editar">&#9998;</button>
-        <button class="row-del" onclick="deleteCliente(${c._id},'${esc(c.nombre)}')" title="Eliminar">&#10005;</button>
-      </div></td>
-    </tr>`;
-  }).join('');
+  // separar pagados de no pagados
+  const pagados=filtered.filter(c=>c.pagado);
+  const noPagados=filtered.filter(c=>!c.pagado);
+
+  let html='';
+
+  // si hay ambos grupos, ordenar: pagados primero, luego separador, luego pendientes
+  if(pagados.length>0&&noPagados.length>0){
+    // fila separadora arriba
+    html+=`<tr class="separator-row"><td colspan="8"><div class="separator">
+      <div class="line" style="background:var(--green)"></div>
+      <div class="label" style="background:#ecfdf5;color:var(--green)">&#10003; PAGADOS (${pagados.length})</div>
+      <div class="line" style="background:var(--green)"></div>
+    </div></td></tr>`;
+    pagados.forEach(c=>{html+=renderRow(c,true)});
+    // fila separadora abajo
+    html+=`<tr class="separator-row"><td colspan="8"><div class="separator">
+      <div class="line" style="background:var(--yellow)"></div>
+      <div class="label" style="background:#fffbeb;color:var(--yellow)">&#9202; POR PAGAR (${noPagados.length})</div>
+      <div class="line" style="background:var(--yellow)"></div>
+    </div></td></tr>`;
+    noPagados.forEach(c=>{html+=renderRow(c,false)});
+  } else if(pagados.length>0){
+    html+=`<tr class="separator-row"><td colspan="8"><div class="separator">
+      <div class="line" style="background:var(--green)"></div>
+      <div class="label" style="background:#ecfdf5;color:var(--green)">&#10003; TODOS PAGADOS (${pagados.length})</div>
+      <div class="line" style="background:var(--green)"></div>
+    </div></td></tr>`;
+    pagados.forEach(c=>{html+=renderRow(c,true)});
+  } else {
+    noPagados.forEach(c=>{html+=renderRow(c,false)});
+  }
+
+  tbody.innerHTML=html;
+}
+
+function renderRow(c,isPaid){
+  const s=servicios[c.servicio]||{color:'#6b7280',emoji:'&#128204;'};
+  const paidClass=isPaid?'paid-row':'';
+  const badge=isPaid?'<span class="paid-badge">&#10003; Pagado</span>':'';
+  return `<tr class="fade-in ${paidClass}">
+    <td><button class="attendance-toggle ${c.asistencia?'on':'off'}" onclick="toggleAsistencia(${c._id})"></button></td>
+    <td style="font-weight:500">${esc(c.nombre)} ${badge}</td>
+    <td style="color:var(--sub)">${esc(c.telefono)}</td>
+    <td><span class="svc-badge" style="background:${s.color}">${s.emoji||''} ${esc(c.servicio)}</span></td>
+    <td style="color:var(--sub)">${esc(c.fecha_agenda)}</td>
+    <td style="color:var(--sub)">${c.fecha_servicio?esc(c.fecha_servicio):'<span style="color:#d1d5db">-</span>'}</td>
+    <td style="color:var(--sub);font-size:.82rem;max-width:140px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="${esc(c.notas||'')}">${esc(c.notas||'-')}</td>
+    <td><div class="row-actions">
+      <button class="row-edit" onclick="openEdit(${c._id})" title="Editar">&#9998;</button>
+      <button class="row-del" onclick="deleteCliente(${c._id},'${esc(c.nombre)}')" title="Eliminar">&#10005;</button>
+    </div></td>
+  </tr>`;
 }
 
 function esc(s){const d=document.createElement('div');d.textContent=s;return d.innerHTML}
@@ -537,6 +625,63 @@ async function toggleAsistencia(id){
   await api(`/api/clientes/${id}/asistencia`,{method:'PATCH'});
   await loadClientes();
   renderAll();
+}
+
+// ─── CORTE DE PAGO ────────────────────────────────────────
+async function hacerCorte(){
+  if(!currentVendedor)return;
+  const porPagar=clientes.filter(c=>c.asistencia&&!c.pagado).length;
+  if(porPagar===0){
+    alert('No hay clientes asistidos pendientes de pago para hacer corte.');
+    return;
+  }
+  if(!confirm(`Hacer corte?\n\nSe marcaran ${porPagar} cliente(s) como pagados.`))return;
+  const r=await api(`/api/vendedores/${currentVendedor._id}/corte`,{method:'POST'});
+  if(r.error){alert(r.error);return}
+  alert(`Corte #${r.corte_num} realizado: ${r.cantidad} cliente(s) marcado(s) como pagado(s).`);
+  await loadClientes();
+  renderAll();
+}
+
+async function openCortesHistory(){
+  if(!currentVendedor)return;
+  const cortes=await api(`/api/cortes?vendedor_id=${currentVendedor._id}`);
+  const list=document.getElementById('cortesList');
+  if(cortes.length===0){
+    list.innerHTML='<div style="text-align:center;color:var(--muted);padding:20px">Aun no hay cortes registrados</div>';
+  } else {
+    list.innerHTML=cortes.map((c,i)=>{
+      const clientesHtml=(c.clientes||[]).map(cl=>`
+        <div class="corte-cliente-row">
+          <div class="cname">${esc(cl.nombre)}</div>
+          <div class="ctel">${esc(cl.telefono)}</div>
+          <div class="csvc"><span class="svc-badge" style="background:${(servicios[cl.servicio]||{}).color||'#6b7280'};font-size:.72rem;padding:2px 8px">${(servicios[cl.servicio]||{}).emoji||''} ${esc(cl.servicio)}</span></div>
+          ${cl.fecha_servicio?'<div style="color:var(--sub);font-size:.78rem">'+esc(cl.fecha_servicio)+'</div>':''}
+        </div>
+      `).join('');
+      return `
+        <div class="corte-item">
+          <div class="corte-header" onclick="toggleCorte(${i})">
+            <div class="corte-num">Corte #${c.corte_num}</div>
+            <div class="corte-date">${esc(c.fecha)}</div>
+            <div class="corte-count">${c.cantidad} cliente(s)</div>
+            <div class="corte-toggle" id="ctoggle${i}">&#9660;</div>
+          </div>
+          <div class="corte-clientes" id="cclientes${i}">
+            ${clientesHtml||'<div style="color:var(--muted);font-size:.82rem;padding:4px 0">Sin detalles</div>'}
+          </div>
+        </div>
+      `;
+    }).join('');
+  }
+  openModal('cortesModal');
+}
+
+function toggleCorte(i){
+  const el=document.getElementById('cclientes'+i);
+  const tog=document.getElementById('ctoggle'+i);
+  el.classList.toggle('open');
+  tog.classList.toggle('open');
 }
 
 function openEdit(id){
