@@ -2,9 +2,13 @@ import json
 import os
 import webbrowser
 import threading
-import psycopg2
-import psycopg2.extras
 from flask import Flask, render_template, request, jsonify
+
+DATABASE_URL = os.environ.get("DATABASE_URL")
+
+if DATABASE_URL:
+    import psycopg2
+    import psycopg2.extras
 
 app = Flask(__name__)
 
